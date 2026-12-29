@@ -41,6 +41,14 @@ npm --prefix app/web run check    # tipos
 npm --prefix app/web run e2e      # recorridos completos en Chrome y WebKit
 ```
 
+## Voces y oído
+
+**Hablar.** Todo lo que dice la app está grabado de antemano (`app/medios/voz`), así que hablar no gasta ninguna clave. `python app/grabar-gemini.py <voz>` regraba una voz con Gemini TTS (`guia`, `f1`, `f2`, `m1`, `m2`), comprobando cada frase; `--estado` dice cuánto falta y `--pasar <voz>` la pone en la app cuando está completa. El plan gratis da 10 grabaciones al día por modelo (unas 250 frases cada una).
+
+**Escuchar.** `app/server/escucha.js` prueba en orden: Azure (el único que mide sonido por sonido), Whisper en Groq, Gemini Transcribe y Gemini. Si todos fallan o se quedan sin cupo, escucha el propio teléfono.
+
+**Conversar.** En las mesas libres decide si la respuesta sirve un modelo de Groq y, si no puede, Gemini (`server/voice/juez.js`).
+
 ## Publicar
 
 Una orden hace todo: `npm run publicar`. Solo publica lo que está en un commit y no termina hasta ver la versión nueva respondiendo en línea.

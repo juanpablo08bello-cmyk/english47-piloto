@@ -19,3 +19,8 @@ test('base: cada paso se aplica una vez, conserva los datos y un paso roto no de
   const x = new DatabaseSync(':memory:'); const db = { dialect: 'sqlite', exec: (s) => x.exec(s), prepare: (s) => x.prepare(s) }; await prepararBase(db); x.exec(`INSERT INTO e_perfil VALUES (1, '{}')`); const dos = [...PASOS, ['ALTER TABLE e_perfil ADD COLUMN nota TEXT']]; await prepararBase(db, dos); await prepararBase(db, dos);
   assert.equal(x.prepare('SELECT count(*) n FROM e_perfil').get().n, 1); await assert.rejects(prepararBase(db, [...dos, ['CREATE TABLE e_z (a INTEGER)', 'ESTO NO ES SQL']])); assert.equal(x.prepare(`SELECT count(*) n FROM sqlite_master WHERE name='e_z'`).get().n, 0); assert.equal(x.prepare(`SELECT valor FROM e_global WHERE clave='esquema'`).get().valor, '2');
 });
+test('oído: el silencio total no se envía a nadie y un audio con voz sí', async () => {
+  const { creaEscucha } = await import('../server/escucha.js'); let n = 0; const o = creaEscucha({ config: {}, extra: [{ nombre: 'x', oir: async () => { n++; return { status: 'ok', text: 'hi' }; } }] });
+  const wav = (v) => { const b = Buffer.alloc(44 + 3200); b.write('RIFF'); for (let i = 44; i < b.length; i += 2) b.writeInt16LE(v, i); return b; };
+  assert.equal((await o.assess({ audio: wav(20) })).status, 'silence'); assert.equal(n, 0); assert.equal((await o.assess({ audio: wav(4000) })).text, 'hi'); assert.equal(n, 1);
+});

@@ -9,6 +9,10 @@
 - **Tienda** con probador: todo se prueba antes de comprar, oferta semanal real y rarezas.
 - **120 dibujos** de comida y objetos en 413 frases y en el diccionario (`app/server/imagenes.js`).
 
+### Oído y voces
+- Un oído más (Gemini Transcribe) para cuando Groq agote su cupo, y el silencio total ya no se confunde con una frase.
+- Herramienta para regrabar todas las voces con Gemini TTS, comprobando cada frase.
+
 ### Actualizaciones
 - `npm run publicar` prueba, sube, comprueba la web en línea y vuelve atrás sola si algo falla. La base se actualiza al arrancar y los teléfonos se ponen al día solos.
 

@@ -1,5 +1,6 @@
 // Quién escucha al alumno. Se prueban en orden y, si uno falla o se queda sin cupo, descansa y pasa el siguiente:
-//   Azure (mide pronunciación) → Whisper en Groq (dos modelos, dos cupos) → Gemini.
+//   Azure (mide pronunciación) → Whisper en Groq (dos modelos) → Gemini Transcribe → Gemini.
+// Cupos gratis comprobados el 29/12/2026: Groq da 100 frases al día por modelo, por eso hay varios detrás.
 // Si caen todos, el teléfono usa su propio reconocedor (ver web/src/lib/oido.ts) y aquí solo se califica el texto.
 import { ProviderError } from '../../server/voice/providers.js';
 import { speechTokens } from '../../server/construccion.js';
@@ -34,11 +35,20 @@ const gemini = (clave, modelo) => ({ nombre: `gemini:${modelo}`, async oir({ aud
   return /^none\.?$/i.test(texto) || esFantasma(texto, reference, seg) ? { status: 'silence', text: '' } : desdeTexto(texto);
 } });
 
+// Transcriptor dedicado de Google: más rápido que un modelo general y con su propio cupo.
+const transcriptor = (clave, modelo) => ({ nombre: `gemini:${modelo}`, async oir({ audio, reference, seg }) {
+  const d = await pide(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, { method: 'POST', headers: { 'x-goog-api-key': clave, 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Transcribe the English speech exactly as spoken, keeping any mistakes. Output only the words.' }, { inlineData: { mimeType: 'audio/wav', data: Buffer.from(audio).toString('base64') } }] }], generationConfig: { temperature: 0 } }) }, 'Gemini');
+  const texto = (d.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join(' ').trim();
+  return esFantasma(texto, reference, seg) ? { status: 'silence', text: '' } : desdeTexto(texto);
+} });
+
+const mudo = (wav) => { const b = Buffer.from(wav ?? []); if (b.length < 1000 || b.toString('latin1', 0, 4) !== 'RIFF') return false; for (let i = 44; i + 1 < b.length; i += 2) if (Math.abs(b.readInt16LE(i)) > 130) return false; return true; };
+
 export function creaEscucha({ azure, config, reloj = Date.now, extra = null }) {
   const lista = extra ?? [
     azure && { nombre: azure.name, oir: (x) => azure.assess(x) },
     config.groq && groq(config.groq.apiKey, 'whisper-large-v3-turbo'), config.groq && groq(config.groq.apiKey, 'whisper-large-v3'),
-    config.gemini && gemini(config.gemini.apiKey, config.gemini.model),
+    config.gemini && transcriptor(config.gemini.apiKey, 'gemini-transcribe-1'), config.gemini && gemini(config.gemini.apiKey, config.gemini.model),
   ].filter(Boolean);
   if (!lista.length) return null;
   const descansa = new Map();
@@ -46,6 +56,7 @@ export function creaEscucha({ azure, config, reloj = Date.now, extra = null }) {
     get name() { return lista.find((x) => (descansa.get(x.nombre) ?? 0) <= reloj())?.nombre ?? 'ninguno'; },
     estado: () => lista.map((x) => ({ nombre: x.nombre, activo: (descansa.get(x.nombre) ?? 0) <= reloj() })),
     async assess(x) {
+      if (mudo(x.audio)) return { status: 'silence', text: '' }; // Con silencio total, Whisper inventa un «Thank you».
       let ultimo = new ProviderError('network', 'No hay quien escuche ahora.');
       for (const p of lista) {
         if ((descansa.get(p.nombre) ?? 0) > reloj()) continue;
