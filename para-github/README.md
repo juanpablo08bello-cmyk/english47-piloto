@@ -1,130 +1,57 @@
-# ENGLISH47
+# ENGLISH47 3.0
 
-Versión 0.4.0. Para preparar el piloto gratuito desde el celular empieza con [PILOTO.md](PILOTO.md).
+Inglés para meseros: se aprende hablando. Web para iPhone y Android (se instala desde el navegador), con cuentas por invitación.
 
-Práctica privada de inglés de servicio para hasta cinco meseros hispanohablantes en Miami Beach. Web móvil instalable (iPhone y Android), con cuentas por invitación y progreso en el servidor.
-
-## Arranque
+## Abrirla en este computador
 
 Requiere Node.js 22.13 o superior.
 
 ```bash
 npm install
-npm start
-npm test
+npm --prefix app/web install
+npm run compilar
+npm run local
 ```
 
-Al primer arranque, la consola muestra un enlace de un solo uso para crear la cuenta de administración (también queda en `data/primer-administrador.txt`). Desde **Administración** se crean las invitaciones de alumnos. No existe registro público.
+Abre `http://localhost:4747`. Usa una base propia (`data/nueva-local.db`), nunca la base en línea. La primera vez, el enlace para crear la cuenta de administración queda en `data/primer-administrador.txt`.
 
-## Invitar al primer alumno
+El micrófono del teléfono exige HTTPS: para probar en un iPhone hay que usar la dirección publicada, no la IP de la red de casa.
 
-1. Entra con la cuenta de administración → **Perfil** → **Administración**.
-2. En **Invitar**, escribe para quién es y toca **Crear invitación**.
-3. Copia el enlace y envíalo por un canal privado. Sirve una vez, vence en 7 días y solo se muestra entonces.
+## Qué hay en cada carpeta
 
-Hay un máximo de siete alumnos. Pásale también [PARA_EL_PRIMO.md](PARA_EL_PRIMO.md). Sus comentarios llegan a **Administración → Comentarios**.
+| Carpeta | Contenido |
+|---|---|
+| `app/server` | Servidor: reglas (`nucleo.js`), memoria (`memoria.js`), notas (`calificar.js`, `hablado.js`), quién escucha (`escucha.js`), rutas (`web.js`) |
+| `app/web` | Pantallas (Svelte). `src/lib/micro.svelte.ts` es el micrófono y `src/lib/sonido.ts` todo lo que suena |
+| `app/medios` | Voces grabadas y reconocedor de respaldo para el teléfono |
+| `content` | Frases, lecciones, mesas y diccionario |
+| `server` | Cuentas, base de datos y proveedores de voz compartidos |
 
-Los enlaces usan la dirección desde la que abriste Administración: créalos desde la dirección pública, no desde `localhost`.
+## Quién revisa la voz
 
-## Publicar para el piloto
+En orden, y si uno falla pasa al siguiente sin que el alumno lo note: Azure (mide pronunciación), Groq Whisper (dos modelos), Gemini y el propio teléfono (descarga unos 45 MB una vez). Todos menos Azure miden qué palabras se entendieron, no la pronunciación de cada sonido.
 
-**Todavía no hay una dirección permanente.** Abrirla necesita un equipo o servidor siempre encendido, y eso es una decisión tuya. Requisitos:
+Las voces de la app están pregrabadas con Kokoro (libre) y no gastan ningún cupo. Tras añadir frases: `node app/scripts-voz.mjs` y `.voz-env/Scripts/python app/grabar-voces.py` (solo graba lo que falta).
 
-- Node.js 22.13 o superior.
-- Disco persistente para `data/`. Un alojamiento que borre el disco al reiniciar perdería todo el progreso.
-- **https**: sin ella, el micrófono no funciona en celulares. Define `COOKIE_SECURE=true` en `.env`.
-
-Una vía sin servidor de pago es dejar un equipo propio encendido, ejecutar `npm start` y exponerlo con un túnel con nombre (por ejemplo Cloudflare Tunnel, que pide cuenta y dominio). Un túnel rápido cambia de dirección al reiniciarse: solo sirve para una prueba puntual. Verifica condiciones y precios vigentes antes de elegir.
-
-Para actualizar: detén el servidor, respalda, reemplaza el código sin tocar `data/`, y arranca. La página abierta ofrecerá recargar.
-
-## Respaldo y restauración
+## Pruebas
 
 ```bash
-npm run respaldar
+npm test                          # servidor
+npm --prefix app/web run check    # tipos
+npm --prefix app/web run e2e      # recorridos completos en Chrome y WebKit
 ```
 
-Crea una copia en `respaldos/`. Para restaurar: detén el servidor, borra `data/english47.db`, `data/english47.db-wal` y `data/english47.db-shm`, copia el respaldo como `data/english47.db` y arranca. Si el respaldo es de una versión anterior, se migra solo.
+## Publicar
 
-Las migraciones también dejan una copia automática en `data/`. **Todas las copias conservan los datos tal como estaban, citas incluidas**: guárdalas en privado, bórralas cuando ya no hagan falta y nunca las incluyas en un entregable.
+Una orden hace todo: `npm run publicar`. Solo publica lo que está en un commit y no termina hasta ver la versión nueva respondiendo en línea.
 
-## Arquitectura
+1. Pasa las pruebas del servidor, revisa el código, compila y pasa las pruebas de navegador.
+2. Comprueba que ninguna clave del `.env` va dentro de los archivos (el repositorio de GitHub es público).
+3. Sube a GitHub; Render instala la versión. Si no arranca, Render mantiene la anterior.
+4. Revisa la web desde fuera: página, código, imágenes, voces, base y sesión. Si algo falla, vuelve sola a la versión anterior.
+5. Los teléfonos se actualizan solos al abrir la app o al volver a ella, nunca a mitad de una práctica. La versión se ve al final de Ajustes.
 
-| Parte | Elección | Motivo |
-|---|---|---|
-| Servidor | Node sin framework (`server/`) | Pocas piezas que mantener |
-| Datos | SQLite incluido en Node (`node:sqlite`) | Sin servicio externo; basta para 7 alumnos en un servidor |
-| Interfaz | JavaScript sin compilación (`public/`) | Un solo despliegue |
-| Contenido | Archivos en `content/` | El catálogo no depende de IA y se sirve por páginas. Para un menú real, sustituye `content/menu.js` |
+Otras: `npm run publicar -- --estado` (qué hay en línea), `--volver` (deshace la última), `--simular` (todo menos subir), `--rapido` (sin pruebas de navegador).
 
-## Prueba de voz (versión 0.3.2)
+**Base de datos.** El servidor aplica solo los cambios al arrancar. Para añadir uno, agrega un paso al final de `PASOS` en `app/server/base.js`; nunca edites uno ya publicado. Volver atrás no deshace la base, así que los cambios deben ser siempre compatibles con la versión anterior (agregar, no borrar). Necesita una sola vez el permiso de `app/server/permiso.sql` en el editor SQL de Supabase. GitHub guarda una copia diaria de la base.
 
-En **Hablar → Probar mi micrófono y las voces** puedes escuchar frases de restaurante, grabarte y escucharte localmente. El botón de transcripción solo se habilita cuando el servidor tiene ese servicio configurado. Enviar audio es una acción explícita y no afecta rachas ni XP. En las mesas se revisa y puede editarse toda transcripción antes de enviarla.
-
-Detalles, límites y pruebas pendientes: [VOZ.md](VOZ.md).
-
-## Conectar la voz real
-
-La app separa cuatro capacidades, cada una con su estado visible en **Administración**:
-
-| Capacidad | Adaptador incluido | Variable | Sin credencial |
-|---|---|---|---|
-| Cliente y evaluador IA (separados) | Anthropic | `ANTHROPIC_API_KEY` | Demo con guion, rotulada |
-| Transcripción de voz | API de audio de OpenAI | `OPENAI_API_KEY` | Respuesta por texto u opciones |
-| Voz del cliente | OpenAI Realtime (servidor) | `OPENAI_API_KEY` | Voz del dispositivo |
-| Evaluación de pronunciación | Ninguno | | Se indica «no evaluada» |
-
-Pasos:
-
-1. Aprueba un presupuesto y elige proveedores. **No se contrató nada.** Las tarifas se verifican en la página oficial de cada proveedor; el proyecto no incluye precios supuestos.
-2. Crea cuentas de API. Una suscripción de chat no cubre estas llamadas.
-3. Copia `.env.example` como `.env` y añade las claves. Ajusta límites y tarifas.
-4. Sirve la app por **https**: los celulares no permiten el micrófono sin una conexión segura.
-5. Haz el piloto de siete días en iPhone y Android: consumo, latencia, comprensión de acentos y utilidad de la corrección.
-
-Para otro proveedor, escribe un adaptador con la misma forma en `server/voice/providers.js` y regístralo en `server/voice/index.js`. Modelos configurables en `.env`.
-
-Los modelos `gpt-4o-mini-tts`, `tts-1` y `tts-1-hd` tienen apagado anunciado para el 6 de enero de 2027 según la documentación oficial consultada en noviembre de 2026. Esta versión ya usa `gpt-realtime-2.1-mini` mediante WebSocket en el servidor; los nombres antiguos de TTS_MODEL se migran automáticamente al cargar configuración. Ver VOZ.md.
-
-## Reglas de progreso
-
-- **Fecha:** la jornada usa la fecha local de finalización, por zona IANA (`America/New_York` por defecto, configurable).
-- **Jornada válida:** tres repasos y una respuesta contextual. Abrir la app o escuchar audio no cuenta.
-- **XP:** 10 por lección (una vez por lección), 10 por repaso diario y por el bloque «Aprender» (una vez al día). Por simulación: 20 si se recorre la escena con respuestas relacionadas y 5 si se intenta y se deja antes, una vez por escenario y día. Respuestas sin sentido: 0.
-- **Estados de una simulación:** intentado, completado, resuelto (criterio crítico y al menos 70 % de los criterios) y para reforzar. Equivocarse da esfuerzo, no dominio. Solo cuenta para la racha la práctica activa y relacionada.
-- **Monedas:** 20 por día válido, más 50 por cada bloque de 7 días realmente practicados.
-- **Protector:** 60 monedas, máximo 2. Se aplica solo, uno por día perdido. Si no alcanzan para todo el hueco, no se gasta ninguno. No suma días practicados.
-- **Repaso:** a 1, 3, 7, 14 y 30 días. Un fallo lo adelanta a mañana.
-
-## Privacidad
-
-- Las grabaciones nunca se guardan. No hay almacenamiento de audio en la base de datos.
-- Sin permiso, el texto de la conversación se borra al terminar y los resúmenes guardados no llevan citas del alumno. Las citas se muestran solo en la pantalla de resumen de ese momento. Una simulación abandonada se cierra y borra sus turnos a las 24 horas.
-- Desde Perfil se pueden quitar las citas guardadas, conservando resultados, o borrar todo el historial de conversaciones.
-- La administración ve plazas, invitaciones y consumo; no ve conversaciones.
-- Las claves solo existen en el servidor.
-
-## Evaluación de respuestas
-
-`server/evaluate.js` no usa IA y funciona sin claves. Las preguntas cerradas usan reglas deterministas. Las respuestas libres separan significado, gramática, cortesía y objetivo de servicio, por palabras completas y revisando cada afirmación por separado. `server/order.js` comprueba las órdenes con una estructura: cada dato con su plato y el estado final. Si las reglas no alcanzan, el resultado es «Necesita revisión»: no afirma que esté bien ni mal, y no cuenta como fallo en el repaso.
-
-En el catálogo, `alts` solo contiene variantes intercambiables. `related`, `examples` y `contrasts` guardan lo demás (`content/vocab/audit.js`). Repetir una petición devuelve el resultado registrado; un reintento debe ser explícito y traer una respuesta distinta.
-
-En una simulación con IA conectada, el resumen usa el evaluador de IA y lo indica en pantalla. Nada evalúa pronunciación.
-
-## Migración de datos
-
-Detalle por versión en [CHANGELOG.md](CHANGELOG.md). La base usa `PRAGMA user_version`. Al arrancar con una base anterior:
-
-1. Guarda una copia junto a ella: `english47.db.respaldo-v<versión>-<fecha>`.
-2. Añade columnas (expresiones al día, origen del punto de partida, resultado de simulación, marca de citas, último puntaje de lección). No borra nada.
-3. Clasifica las simulaciones antiguas según sus criterios guardados. Las que no tienen resumen quedan como *intentado*. La XP y las monedas ya pagadas no se tocan.
-4. Las citas de resúmenes antiguos se ocultan si el alumno no dio permiso, pero siguen guardadas hasta que elija «Quitar las citas guardadas» en Perfil.
-
-**La copia de seguridad conserva los datos tal como estaban, citas incluidas.** Cuando confirmes que la migración fue bien, bórrala de `data/`. No la publiques ni la incluyas en un entregable.
-
-## Revisión del contenido
-
-`npm test` valida identificadores únicos, campos completos, referencias, duplicados exactos, que cada expresión aparezca en su frase, que ninguna respuesta del catálogo prometa seguridad o compensaciones, y que las respuestas modelo pasen el evaluador.
-
-Alcance de la revisión: Claude auditó una por una las alternativas de las 636 entradas, y leyó una muestra de 66 entradas completas, 3 por categoría (`node scripts/muestra-linguistica.js 3`). El resto solo pasó las validaciones automáticas. Ninguna persona nativa ni un mesero ha revisado el contenido: conviene hacerlo durante el piloto. Las palabras se identifican por `id`, así que corregir un texto conserva favoritas y progreso.

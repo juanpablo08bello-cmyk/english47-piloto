@@ -1,5 +1,28 @@
 # Registro de cambios
 
+## 3.0.0 (29/12/2026): app nueva
+
+### Rediseño completo
+- **Personajes 3D**: 8 personajes con 12 looks y 12 fondos, y 24 clientes distintos que cambian de cara (normal, feliz, duda) según cómo respondes.
+- **8 colores a elegir en Ajustes** (Atardecer, Neón, Jardín, Caribe, Cafetal, Gala, Algodón y Mercado), cada uno en claro y oscuro y con su propio escenario. Contraste comprobado en los 16. Se generan con `app/web/scripts/temas.mjs`.
+- **Hoy** con escenario y personaje, la siguiente tarea en grande y la racha en una sola línea (el calendario se abre al tocarla). **Ruta** como camino con una maqueta por unidad. **Yo** con insignias. **Ranking** con podio.
+- **Tienda** con probador: todo se prueba antes de comprar, oferta semanal real y rarezas.
+- **120 dibujos** de comida y objetos en 413 frases y en el diccionario (`app/server/imagenes.js`).
+
+### Actualizaciones
+- `npm run publicar` prueba, sube, comprueba la web en línea y vuelve atrás sola si algo falla. La base se actualiza al arrancar y los teléfonos se ponen al día solos.
+
+### Base
+
+- **Pantallas nuevas desde cero**: Hoy (tu turno), Ruta, Mesas, Frases y Yo. Sin animales: ahora hay personas que puedes vestir con tus propinas.
+- **Todo se hace hablando**: lecciones, frases de cada día, repaso y mesas sin fin en cinco locales.
+- **Frases de cada día**: las mismas durante 7 días; si olvidas una, esa vuelve al día 1. Lo aprendido entra además en un repaso cada vez más espaciado.
+- **Micrófono**: nivel en vivo, corte automático al callar, reapertura si iPhone entrega silencio, mensajes que dicen qué tocar y siempre una salida.
+- **Nunca se queda sin oído**: Azure → Groq → Gemini → el propio teléfono.
+- **Voces grabadas** para todas las frases, con la voz según el personaje.
+- Precios, horas y cantidades («$40», «7:30») cuentan igual que dichos en palabras.
+- Las 708 frases de vocabulario tienen ahora su traducción completa.
+
 ## 2.0.7 (17/11/2026): Conversar y Frases ya revisan tu voz
 
 - **Causa real del «No pudimos revisar tu voz»**: en Conversar/Frases el servidor no sabía qué frase evaluar (`speechTarget` no manejaba `conv`) y respondía 404 a CADA grabación. Ahora la referencia sale del plan de hoy. Prueba nueva en `test/conversacion.test.js`.

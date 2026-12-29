@@ -230,17 +230,17 @@ CREATE TABLE IF NOT EXISTS english47.menu_items (
 CREATE INDEX IF NOT EXISTS idx_menu_items_owner ON english47.menu_items(user_id, restaurant_id, sort_order);
 
 -- Permisos del rol de ejecucion, solo si ya existe (en una base nueva los da el final de supabase-setup.sql).
-DO $
+DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'english47_app') THEN
     GRANT SELECT, INSERT, UPDATE, DELETE ON english47.menu_items TO english47_app;
     GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA english47 TO english47_app;
   END IF;
-END $;
+END $$;
 
 INSERT INTO schema_versions VALUES (1), (2);
 
--- Rol de ejecución: sin propiedad ni DDL.
+-- Rol de ejecución: no es dueño de las tablas de cuentas; solo puede crear las suyas en este esquema.
 DO $$
 DECLARE
   clave text := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
@@ -250,7 +250,8 @@ BEGIN
   PERFORM set_config('english47.codigo_admin', replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', ''), false);
   EXECUTE format('GRANT CONNECT ON DATABASE %I TO english47_app', current_database());
 END $$;
-GRANT USAGE ON SCHEMA english47 TO english47_app;
+-- CREATE: la app crea y cambia sus propias tablas al arrancar (app/server/base.js).
+GRANT USAGE, CREATE ON SCHEMA english47 TO english47_app;
 GRANT SELECT ON english47.schema_versions TO english47_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA english47 TO english47_app;
 REVOKE INSERT, UPDATE, DELETE ON english47.schema_versions FROM english47_app;

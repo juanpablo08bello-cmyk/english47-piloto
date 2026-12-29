@@ -1,6 +1,6 @@
 {
   "name": "english47",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "description": "ENGLISH47: inglés de servicio para meseros hispanohablantes en Miami Beach",
   "type": "module",
@@ -8,12 +8,13 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "start": "node --disable-warning=ExperimentalWarning server/index.js",
-    "dev": "node --disable-warning=ExperimentalWarning scripts/dev-local.js",
+    "start": "node --disable-warning=ExperimentalWarning app/server/index.js",
+    "local": "node --watch --watch-preserve-output --disable-warning=ExperimentalWarning scripts/local.js",
+    "compilar": "npm --prefix app/web run build",
     "contar": "node scripts/contar-catalogo.js",
     "respaldar": "node --disable-warning=ExperimentalWarning scripts/respaldar.js",
     "cuenta-prueba": "node --disable-warning=ExperimentalWarning scripts/crear-cuenta-prueba.js",
-    "test": "node --disable-warning=ExperimentalWarning --test --test-force-exit \"test/*.test.js\"",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-force-exit \"test/*.test.js\" \"app/test/*.test.js\"",
     "db:init": "node scripts/postgres.js init",
     "db:import": "node scripts/postgres.js import",
     "publicar": "node --disable-warning=ExperimentalWarning scripts/publicar.js",

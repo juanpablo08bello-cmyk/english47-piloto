@@ -135,7 +135,7 @@ export const RESTAURANTES = [
   { id: 'brunch', nombre: 'Brunch', local: 'Palm Brunch House', blurb: 'Mesas largas, huevos y mimosas', sala: 'sala_brunch', desbloqueo: { mesas: 4, nivel: 2 },
     exclude: ['happy_hour', 'mal_cocido', 'cerrando'], boost: { desayuno: 3, familia: 2, cumple: 2, recomendar: 2 },
     veggie: { en: 'omelet', es: 'el omelet' }, menu: BRUNCH },
-  { id: 'steakhouse', nombre: 'Steakhouse', local: 'Harbor 47', blurb: 'Harbor 47: carnes, pescado y cuenta dividida', sala: 'sala_steakhouse', desbloqueo: { mesas: 0, nivel: 1 },
+  { id: 'steakhouse', nombre: 'Steakhouse', local: 'Harbor 47', blurb: 'Carnes, pescado y cuentas divididas', sala: 'sala_steakhouse', desbloqueo: { mesas: 0, nivel: 1 },
     exclude: [], boost: {},
     veggie: { en: 'tomato soup', es: 'la sopa de tomate', short: 'soup', shortEs: 'la sopa' }, menu: STEAKHOUSE },
   { id: 'rooftop', nombre: 'Rooftop', local: 'Skyline Rooftop', blurb: 'Cócteles, turistas y vista al mar', sala: 'sala_rooftop', desbloqueo: { mesas: 10, nivel: 3 },
